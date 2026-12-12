@@ -1,0 +1,181 @@
+openapi: 3.1.0
+info:
+  title: goal-service
+  version: 1.0.0
+  description: MoodLog service API
+servers:
+  - url: https://api.moodlog.example.com
+tags:
+  - name: public
+    description: Методы, доступные клиенту через API Gateway
+  - name: internal
+    description: Внутренние методы межсервисного взаимодействия
+paths:
+  /api/v1/goals:
+    post:
+      tags: [public]
+      summary: Создать цель
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateGoalRequest' }
+            example: { title: 'Заполнять дневник 7 дней', targetCount: 7 }
+      responses:
+        '201':
+          description: Цель создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '422':
+          description: Некорректные параметры цели
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    get:
+      tags: [public]
+      summary: Список целей пользователя
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Список целей
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoalPage' }
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/goals/{goalId}:
+    get:
+      tags: [public]
+      summary: Получить цель
+      parameters:
+        - in: path
+          name: goalId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Цель
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Goal' }
+        '404':
+          description: Цель не найдена
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /internal/v1/goals/active:
+    get:
+      tags: [internal]
+      summary: Получить активные цели пользователя
+      parameters:
+        - in: query
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Активные цели
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Goal' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+  CreateGoalRequest:
+    type: object
+    required: [title, targetCount]
+    properties:
+      title: { type: string, minLength: 1, maxLength: 120 }
+      targetCount: { type: integer, minimum: 1, maximum: 365 }
+  Goal:
+    type: object
+    required: [id, title, targetCount, currentCount, status]
+    properties:
+      id: { type: string, format: uuid }
+      title: { type: string }
+      targetCount: { type: integer }
+      currentCount: { type: integer, minimum: 0 }
+      status: { type: string, enum: [ACTIVE, COMPLETED, PAUSED] }
+      completedAt: { type: string, format: date-time }
+  GoalPage:
+    type: object
+    required: [items, pagination]
+    properties:
+      items:
+        type: array
+        items: { $ref: '#/components/schemas/Goal' }
+      pagination: { $ref: '#/components/schemas/PageMetadata' }
+
+  Problem:
+    type: object
+    required: [type, title, status, detail]
+    properties:
+      type: { type: string, format: uri }
+      title: { type: string }
+      status: { type: integer, minimum: 400, maximum: 599 }
+      detail: { type: string }
+      instance: { type: string }
+      traceId: { type: string, format: uuid }
+  PageMetadata:
+    type: object
+    required: [page, size, totalElements]
+    properties:
+      page: { type: integer, minimum: 0 }
+      size: { type: integer, minimum: 1, maximum: 100 }
+      totalElements: { type: integer, minimum: 0 }
+
+security:
+  - bearerAuth: []

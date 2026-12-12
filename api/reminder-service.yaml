@@ -1,0 +1,143 @@
+openapi: 3.1.0
+info:
+  title: reminder-service
+  version: 1.0.0
+  description: MoodLog service API
+servers:
+  - url: https://api.moodlog.example.com
+tags:
+  - name: public
+    description: Методы, доступные клиенту через API Gateway
+  - name: internal
+    description: Внутренние методы межсервисного взаимодействия
+paths:
+  /api/v1/reminders/settings:
+    get:
+      tags: [public]
+      summary: Получить настройки напоминаний
+      responses:
+        '200':
+          description: Настройки пользователя
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderSettings' }
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    put:
+      tags: [public]
+      summary: Создать или обновить настройки напоминаний
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateReminderSettings' }
+            example: { enabled: true, localTime: '20:30', timezone: 'Europe/Moscow', channel: 'PUSH' }
+      responses:
+        '200':
+          description: Настройки сохранены
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderSettings' }
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /internal/v1/reminders/send:
+    post:
+      tags: [internal]
+      summary: Запустить отправку напоминания
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendReminderRequest' }
+      responses:
+        '202':
+          description: Отправка принята в обработку
+        '409':
+          description: Отправка уже выполнялась
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+  UpdateReminderSettings:
+    type: object
+    required: [enabled, localTime, timezone, channel]
+    properties:
+      enabled: { type: boolean }
+      localTime: { type: string, pattern: '^([01]\\d|2[0-3]):[0-5]\\d$' }
+      timezone: { type: string, example: 'Europe/Moscow' }
+      channel: { type: string, enum: [PUSH, EMAIL] }
+      daysOfWeek:
+        type: array
+        items: { type: integer, minimum: 1, maximum: 7 }
+  ReminderSettings:
+    allOf:
+      - $ref: '#/components/schemas/UpdateReminderSettings'
+      - type: object
+        properties:
+          updatedAt: { type: string, format: date-time }
+  SendReminderRequest:
+    type: object
+    required: [userId, reason, correlationId]
+    properties:
+      userId: { type: string, format: uuid }
+      reason: { type: string, enum: [DAILY, GOAL_COMPLETED] }
+      correlationId: { type: string, format: uuid }
+
+  Problem:
+    type: object
+    required: [type, title, status, detail]
+    properties:
+      type: { type: string, format: uri }
+      title: { type: string }
+      status: { type: integer, minimum: 400, maximum: 599 }
+      detail: { type: string }
+      instance: { type: string }
+      traceId: { type: string, format: uuid }
+  PageMetadata:
+    type: object
+    required: [page, size, totalElements]
+    properties:
+      page: { type: integer, minimum: 0 }
+      size: { type: integer, minimum: 1, maximum: 100 }
+      totalElements: { type: integer, minimum: 0 }
+
+security:
+  - bearerAuth: []

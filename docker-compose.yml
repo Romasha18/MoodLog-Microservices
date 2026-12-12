@@ -1,0 +1,83 @@
+services:
+  broker:
+    build: ./services
+    command: python app.py
+    environment:
+      SERVICE_NAME: broker
+      PORT: 8090
+      DB_PATH: /data/broker.db
+    ports: ["8090:8090"]
+    volumes: ["broker_data:/data"]
+
+  mood-entry-service:
+    build: ./services
+    environment:
+      SERVICE_NAME: mood-entry-service
+      PORT: 8001
+      DB_PATH: /data/mood-entry.db
+      BROKER_URL: http://broker:8090
+    depends_on: [broker]
+    volumes: ["mood_data:/data"]
+
+  goal-service:
+    build: ./services
+    environment:
+      SERVICE_NAME: goal-service
+      PORT: 8002
+      DB_PATH: /data/goal.db
+      BROKER_URL: http://broker:8090
+    depends_on: [broker]
+    volumes: ["goal_data:/data"]
+
+  analytics-service:
+    build: ./services
+    environment:
+      SERVICE_NAME: analytics-service
+      PORT: 8003
+      DB_PATH: /data/analytics.db
+      BROKER_URL: http://broker:8090
+      MOOD_URL: http://mood-entry-service:8001
+    depends_on: [broker, mood-entry-service]
+    volumes: ["analytics_data:/data"]
+
+  reminder-service:
+    build: ./services
+    environment:
+      SERVICE_NAME: reminder-service
+      PORT: 8004
+      DB_PATH: /data/reminder.db
+      BROKER_URL: http://broker:8090
+    depends_on: [broker]
+    volumes: ["reminder_data:/data"]
+
+  export-service:
+    build: ./services
+    environment:
+      SERVICE_NAME: export-service
+      PORT: 8005
+      DB_PATH: /data/export.db
+      MOOD_URL: http://mood-entry-service:8001
+      ANALYTICS_URL: http://analytics-service:8003
+    depends_on: [mood-entry-service, analytics-service]
+    volumes: ["export_data:/data"]
+
+  api-gateway:
+    build: ./services
+    environment:
+      SERVICE_NAME: gateway
+      PORT: 8080
+      MOOD_URL: http://mood-entry-service:8001
+      GOAL_URL: http://goal-service:8002
+      ANALYTICS_URL: http://analytics-service:8003
+      REMINDER_URL: http://reminder-service:8004
+      EXPORT_URL: http://export-service:8005
+    ports: ["8080:8080"]
+    depends_on: [mood-entry-service, goal-service, analytics-service, reminder-service, export-service]
+
+volumes:
+  broker_data:
+  mood_data:
+  goal_data:
+  analytics_data:
+  reminder_data:
+  export_data:

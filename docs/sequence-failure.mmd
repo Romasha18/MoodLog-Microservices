@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant E as mood-entry-service
+    participant DB as mood_entry_db
+    participant K as Kafka
+    participant GO as goal-service
+    participant R as reminder-service
+    U->>E: Создать запись
+    E->>DB: Сохранить запись и Outbox
+    DB-->>E: COMMIT
+    E-->>U: 201 Created
+    E--xK: Публикация временно невозможна
+    Note over E,K: Outbox сохраняет событие до восстановления Kafka
+    E-)K: Повторная публикация mood.entry.created
+    K-)GO: Доставка события
+    GO->>GO: Проверить eventId
+    GO->>GO: Применить вклад записи
+    alt Цель достигнута
+        GO-)K: goal.completed
+        K-)R: goal.completed
+        R->>R: Попытка отправки push
+        alt Push-провайдер недоступен
+            R->>R: Повтор с экспоненциальной задержкой
+            R->>R: После лимита — DLQ
+        else Успешная отправка
+            R-)K: reminder.sent
+        end
+    end
+    Note over GO: Если запись позже удалена/изменена,<br/>mood.entry.deleted/updated отменяет прежний вклад<br/>и запускает пересчёт прогресса (компенсация)

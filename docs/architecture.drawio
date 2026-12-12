@@ -1,0 +1,33 @@
+<mxfile host="app.diagrams.net" modified="2026-11-26T17:00:00.000Z" agent="ChatGPT" version="24.7.17">
+  <diagram id="moodlog-architecture" name="Architecture">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/><mxCell id="1" parent="0"/>
+        <mxCell id="client" value="Мобильное приложение MoodLog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="600" y="30" width="300" height="60" as="geometry"/></mxCell>
+        <mxCell id="gateway" value="API Gateway&#xa;JWT • routing • rate limit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="600" y="140" width="300" height="70" as="geometry"/></mxCell>
+        <mxCell id="entry" value="mood-entry-service&#xa;PostgreSQL: mood_entry_db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5e1;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="50" y="330" width="250" height="80" as="geometry"/></mxCell>
+        <mxCell id="goal" value="goal-service&#xa;PostgreSQL: goal_db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5e1;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="360" y="330" width="230" height="80" as="geometry"/></mxCell>
+        <mxCell id="analytics" value="analytics-service&#xa;PostgreSQL: analytics_db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5e1;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="650" y="330" width="230" height="80" as="geometry"/></mxCell>
+        <mxCell id="reminder" value="reminder-service&#xa;PostgreSQL: reminder_db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5e1;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="940" y="330" width="230" height="80" as="geometry"/></mxCell>
+        <mxCell id="export" value="export-service&#xa;PostgreSQL: export_db" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1f5e1;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="1230" y="330" width="230" height="80" as="geometry"/></mxCell>
+        <mxCell id="kafka" value="Apache Kafka&#xa;mood.entry.events • goal.events • exports.generate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="450" y="540" width="600" height="80" as="geometry"/></mxCell>
+        <mxCell id="keycloak" value="Keycloak&#xa;OAuth 2.0 / OIDC" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="50" y="140" width="220" height="70" as="geometry"/></mxCell>
+        <mxCell id="minio" value="MinIO&#xa;Файлы экспорта" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="1230" y="540" width="230" height="70" as="geometry"/></mxCell>
+        <mxCell id="provider" value="Push / SMTP провайдеры" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="940" y="700" width="230" height="60" as="geometry"/></mxCell>
+        <mxCell id="e1" value="HTTPS" style="endArrow=block;html=1;rounded=0;" edge="1" parent="1" source="client" target="gateway"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" value="JWT" style="dashed=1;endArrow=block;html=1;" edge="1" parent="1" source="gateway" target="keycloak"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" value="REST" style="endArrow=block;html=1;" edge="1" parent="1" source="gateway" target="entry"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" value="REST" style="endArrow=block;html=1;" edge="1" parent="1" source="gateway" target="goal"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" value="REST" style="endArrow=block;html=1;" edge="1" parent="1" source="gateway" target="analytics"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" value="REST" style="endArrow=block;html=1;" edge="1" parent="1" source="gateway" target="reminder"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e7" value="REST" style="endArrow=block;html=1;" edge="1" parent="1" source="gateway" target="export"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e8" value="events" style="dashed=1;endArrow=block;html=1;" edge="1" parent="1" source="entry" target="kafka"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e9" value="events" style="dashed=1;endArrow=block;html=1;" edge="1" parent="1" source="goal" target="kafka"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e10" value="consume" style="dashed=1;endArrow=block;html=1;" edge="1" parent="1" source="kafka" target="analytics"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e11" value="consume" style="dashed=1;endArrow=block;html=1;" edge="1" parent="1" source="kafka" target="reminder"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" value="S3 API" style="endArrow=block;html=1;" edge="1" parent="1" source="export" target="minio"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e13" value="push / e-mail" style="endArrow=block;html=1;" edge="1" parent="1" source="reminder" target="provider"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

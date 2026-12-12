@@ -1,0 +1,267 @@
+openapi: 3.1.0
+info:
+  title: mood-entry-service
+  version: 1.0.0
+  description: MoodLog service API
+servers:
+  - url: https://api.moodlog.example.com
+tags:
+  - name: public
+    description: Методы, доступные клиенту через API Gateway
+  - name: internal
+    description: Внутренние методы межсервисного взаимодействия
+paths:
+  /api/v1/entries:
+    post:
+      tags: [public]
+      summary: Создать дневную запись
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateEntryRequest' }
+            example: { entryDate: '2026-11-26', mood: 4, note: 'Продуктивный день' }
+      responses:
+        '201':
+          description: Запись создана
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoodEntry' }
+        '409':
+          description: Запись за эту дату уже существует
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    get:
+      tags: [public]
+      summary: Получить историю записей
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          schema: { type: string, format: date }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Страница записей
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntryPage' }
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /api/v1/entries/{entryId}:
+    parameters:
+      - in: path
+        name: entryId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [public]
+      summary: Получить запись
+      responses:
+        '200':
+          description: Запись
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoodEntry' }
+        '404':
+          description: Запись не найдена
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    patch:
+      tags: [public]
+      summary: Изменить запись
+      parameters:
+        - in: header
+          name: Idempotency-Key
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateEntryRequest' }
+      responses:
+        '200':
+          description: Запись обновлена
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MoodEntry' }
+        '404':
+          description: Запись не найдена
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+    delete:
+      tags: [public]
+      summary: Удалить запись
+      responses:
+        '204':
+          description: Запись удалена
+        '404':
+          description: Запись не найдена
+        '400':
+          description: Некорректный запрос
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401':
+          description: Требуется аутентификация
+        '403':
+          description: Недостаточно прав
+        '500':
+          description: Внутренняя ошибка
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+  /internal/v1/entries:
+    get:
+      tags: [internal]
+      summary: Получить записи для внутренних сервисов
+      parameters:
+        - in: query
+          name: userId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: from
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          schema: { type: string, format: date }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+      responses:
+        '200':
+          description: Записи пользователя
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntryPage' }
+        '400':
+          description: Некорректный запрос
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+  CreateEntryRequest:
+    type: object
+    required: [entryDate, mood]
+    properties:
+      entryDate: { type: string, format: date }
+      mood: { type: integer, minimum: 1, maximum: 5 }
+      note: { type: string, maxLength: 5000 }
+  UpdateEntryRequest:
+    type: object
+    properties:
+      mood: { type: integer, minimum: 1, maximum: 5 }
+      note: { type: string, maxLength: 5000 }
+  MoodEntry:
+    type: object
+    required: [id, userId, entryDate, mood, version, createdAt, updatedAt]
+    properties:
+      id: { type: string, format: uuid }
+      userId: { type: string, format: uuid }
+      entryDate: { type: string, format: date }
+      mood: { type: integer, minimum: 1, maximum: 5 }
+      note: { type: string }
+      version: { type: integer, minimum: 1 }
+      createdAt: { type: string, format: date-time }
+      updatedAt: { type: string, format: date-time }
+  EntryPage:
+    type: object
+    required: [items, pagination]
+    properties:
+      items:
+        type: array
+        items: { $ref: '#/components/schemas/MoodEntry' }
+      pagination: { $ref: '#/components/schemas/PageMetadata' }
+
+  Problem:
+    type: object
+    required: [type, title, status, detail]
+    properties:
+      type: { type: string, format: uri }
+      title: { type: string }
+      status: { type: integer, minimum: 400, maximum: 599 }
+      detail: { type: string }
+      instance: { type: string }
+      traceId: { type: string, format: uuid }
+  PageMetadata:
+    type: object
+    required: [page, size, totalElements]
+    properties:
+      page: { type: integer, minimum: 0 }
+      size: { type: integer, minimum: 1, maximum: 100 }
+      totalElements: { type: integer, minimum: 0 }
+
+security:
+  - bearerAuth: []

@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant G as API Gateway
+    participant E as mood-entry-service
+    participant DB as mood_entry_db
+    participant K as Kafka
+    participant GO as goal-service
+    participant R as reminder-service
+    U->>G: POST /api/v1/entries + Idempotency-Key
+    G->>E: REST: создать запись
+    E->>DB: INSERT MoodEntry + Outbox
+    DB-->>E: COMMIT
+    E-->>G: 201 Created
+    G-->>U: Запись сохранена
+    E-)K: mood.entry.created
+    K-)GO: mood.entry.created
+    GO->>GO: Дедупликация eventId, обновление прогресса
+    GO-)K: goal.completed (если цель достигнута)
+    K-)R: goal.completed
+    R->>R: Проверить настройки и отправить push
+    R-)K: reminder.sent
