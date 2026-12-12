@@ -398,3 +398,41 @@ python -m unittest discover -s tests -v
 ## Границы учебной реализации
 
 Внешняя отправка push/e-mail заменена записью результата в хранилище `reminder-service`. Авторизация Keycloak заменена тестовым заголовком `X-User-Id`. Kafka заменена локальным SQLite-брокером с polling/ack. MinIO не развёрнут; экспортный сервис получает данные по REST и создаёт запись задания экспорта. Эти упрощения допустимы для демонстрации взаимодействий с моками/заглушками, что разрешено методичкой лабораторной работы №4.
+
+---
+
+## CI/CD
+
+В проекте настроен автоматизированный CI/CD pipeline на базе **GitHub Actions**.
+
+Workflow: [ci-cd.yml](.github/workflows/ci-cd.yml).
+
+Документация: [docs/cicd.md](docs/cicd.md).
+
+### Этапы pipeline
+
+- Установка Python 3.12 и зависимостей.
+- Сборка и запуск микросервисов через Docker Compose.
+- Проверка готовности API Gateway.
+- Выполнение интеграционных тестов.
+- Сборка Docker-образа.
+- Публикация образа в GitHub Container Registry (GHCR).
+
+Pipeline автоматически запускается при Push в `main` и создании Pull Request в `main`.
+
+### Docker image
+
+`ghcr.io/romasha18/moodlog-microservices:latest`
+
+### Запуск тестов локально
+
+```bash
+docker compose up --build -d
+python -m unittest discover -s tests -v
+docker compose down
+```
+
+### Статус CI/CD
+
+![CI/CD](https://github.com/Romasha18/MoodLog-Microservices/actions/workflows/ci-cd.yml/badge.svg)
+
